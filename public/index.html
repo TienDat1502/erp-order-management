@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý đơn hàng</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Quản lý đơn hàng</h1>
+      <p class="subtitle">Express.js + MySQL</p>
+    </header>
+
+    <div id="alert-box" class="alert hidden" role="alert"></div>
+
+    <section class="card">
+      <h2 id="form-title">Tạo đơn hàng mới</h2>
+      <form id="order-form" class="order-form">
+        <input type="hidden" id="order-id" />
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Khách hàng *</span>
+            <input type="text" id="customer-name" placeholder="VD: Nguyễn Văn A" required />
+          </label>
+
+          <label class="field">
+            <span>Mặt hàng *</span>
+            <input type="text" id="item-name" placeholder="VD: Bàn phím cơ" required />
+          </label>
+
+          <label class="field">
+            <span>Số lượng *</span>
+            <input type="number" id="quantity" min="0.01" step="any" placeholder="VD: 2" required />
+          </label>
+
+          <label class="field">
+            <span>Đơn giá (VND) *</span>
+            <input type="number" id="unit-price" min="0.01" step="any" placeholder="VD: 500000" required />
+          </label>
+        </div>
+
+        <div class="form-footer">
+          <div class="preview-total">
+            Thành tiền tạm tính: <strong id="preview-total">0 ₫</strong>
+            <small>(Server sẽ tự tính lại khi lưu)</small>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="cancel-edit-btn" class="btn btn-secondary hidden">Hủy sửa</button>
+            <button type="submit" id="submit-btn" class="btn btn-primary">Tạo đơn</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2>Danh sách đơn hàng</h2>
+        <button type="button" id="refresh-btn" class="btn btn-secondary">Tải lại</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Khách hàng</th>
+              <th>Mặt hàng</th>
+              <th class="num">Số lượng</th>
+              <th class="num">Đơn giá</th>
+              <th class="num">Thành tiền</th>
+              <th>Trạng thái</th>
+              <th>Ngày tạo</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody">
+            <tr>
+              <td colspan="9" class="empty">Đang tải dữ liệu...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2>Báo cáo doanh thu theo ngày</h2>
+        <span class="note">Chỉ tính đơn <strong>Đã giao</strong>, nhóm theo ngày tạo đơn</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ngày</th>
+              <th class="num">Số đơn đã giao</th>
+              <th class="num">Tổng thành tiền</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody">
+            <tr>
+              <td colspan="3" class="empty">Đang tải báo cáo...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
