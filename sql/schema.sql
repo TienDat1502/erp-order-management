@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS orders (
   unit_price DECIMAL(15, 2) NOT NULL,
   total_amount DECIMAL(18, 2) NOT NULL,
   status ENUM('Mới', 'Đã giao', 'Hủy') NOT NULL DEFAULT 'Mới',
+  delivered_at TIMESTAMP NULL DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT chk_orders_quantity_positive CHECK (quantity > 0),

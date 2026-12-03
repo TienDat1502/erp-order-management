@@ -55,10 +55,28 @@ export async function ensureDatabaseAndTable(pool) {
       unit_price DECIMAL(15, 2) NOT NULL,
       total_amount DECIMAL(18, 2) NOT NULL,
       status ENUM('Mới', 'Đã giao', 'Hủy') NOT NULL DEFAULT 'Mới',
+      delivered_at TIMESTAMP NULL DEFAULT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       CONSTRAINT chk_orders_quantity_positive CHECK (quantity > 0),
       CONSTRAINT chk_orders_unit_price_positive CHECK (unit_price > 0)
     )
   `);
+
+  // Migration nhẹ cho bảng orders đã tồn tại từ phiên bản trước (chưa có cột delivered_at)
+  const [cols] = await pool.query(
+    `SELECT COUNT(*) AS cnt
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'delivered_at'`,
+    [safeDbName]
+  );
+
+  if (cols[0].cnt === 0) {
+    await pool.query(
+      `ALTER TABLE orders ADD COLUMN delivered_at TIMESTAMP NULL DEFAULT NULL AFTER status`
+    );
+    await pool.query(
+      `UPDATE orders SET delivered_at = updated_at WHERE status = 'Đã giao' AND delivered_at IS NULL`
+    );
+  }
 }

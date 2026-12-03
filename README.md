@@ -53,13 +53,13 @@
 - `POST /api/orders` — Tạo đơn mới (server ép trạng thái `Mới` và tự tính `total_amount = quantity * unit_price`)
 - `PUT /api/orders/:id` — Sửa thông tin đơn (chỉ cho phép khi trạng thái là `Mới`, server tự tính lại `total_amount`)
 - `PATCH /api/orders/:id/status` — Đổi trạng thái (`{ "status": "Đã giao" | "Hủy" }`, chỉ cho phép khi đang ở trạng thái `Mới`)
-- `GET /api/reports/daily-revenue` — Báo cáo doanh thu theo ngày (chỉ tính đơn `Đã giao`, nhóm theo ngày tạo đơn `created_at`)
+- `GET /api/reports/daily-revenue` — Báo cáo doanh thu theo ngày (chỉ tính đơn `Đã giao`, nhóm theo ngày giao hàng `delivered_at`)
 
 ## 4. Các giả định đã đặt
 
 - **Mỗi đơn một mặt hàng:** Lưu trực tiếp thông tin mặt hàng (`item_name`), số lượng (`quantity`), đơn giá (`unit_price`) trong bảng `orders` đúng theo đề bài.
 - **Số lượng & đơn giá:** Hỗ trợ số thực dương tối đa 2 chữ số thập phân (`DECIMAL`), bắt buộc `> 0`. Thành tiền được làm tròn 2 chữ số thập phân ở server.
-- **Múi giờ báo cáo:** Ngày tạo đơn trong báo cáo doanh thu theo ngày được quy đổi về giờ Việt Nam (`UTC+7` / `Asia/Ho_Chi_Minh`).
+- **Thời điểm giao hàng & múi giờ báo cáo:** Dùng cột `delivered_at` (server tự gán lúc chuyển sang `Đã giao`) để tính ngày giao hàng cho báo cáo doanh thu, quy đổi về giờ Việt Nam (`UTC+7` / `Asia/Ho_Chi_Minh`).
 - **Tách riêng sửa thông tin và đổi trạng thái:** `PUT /api/orders/:id` chỉ sửa thông tin hàng hoá/khách hàng khi đơn còn `Mới`; `PATCH /api/orders/:id/status` dùng để chốt sang `Đã giao` hoặc `Hủy`. Khi đã `Đã giao` hoặc `Hủy`, server trả HTTP `409 Conflict` nếu cố sửa hoặc đổi trạng thái.
 
 ## 5. Phần chưa làm (ngoài phạm vi bài test)

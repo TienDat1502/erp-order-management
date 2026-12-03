@@ -114,7 +114,7 @@ function renderOrders(orders) {
   if (!orders.length) {
     const tr = document.createElement('tr');
     const td = createCell('Chưa có đơn hàng nào.', 'empty');
-    td.colSpan = 9;
+    td.colSpan = 10;
     tr.appendChild(td);
     ordersTbody.appendChild(tr);
     return;
@@ -135,6 +135,7 @@ function renderOrders(orders) {
     tr.appendChild(statusTd);
 
     tr.appendChild(createCell(formatDateTime(order.created_at)));
+    tr.appendChild(createCell(order.delivered_at ? formatDateTime(order.delivered_at) : '—'));
 
     const actionTd = document.createElement('td');
     if (order.status === 'Mới') {
@@ -187,7 +188,7 @@ function renderReport(rows) {
 
   for (const row of rows) {
     const tr = document.createElement('tr');
-    tr.appendChild(createCell(row.order_date));
+    tr.appendChild(createCell(row.delivered_date));
     tr.appendChild(createCell(String(row.order_count), 'num'));
     tr.appendChild(createCell(formatCurrency(row.total_revenue), 'num'));
     reportTbody.appendChild(tr);

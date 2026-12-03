@@ -39,6 +39,7 @@ function createInMemoryOrderRepository() {
         unit_price,
         total_amount,
         status,
+        delivered_at: null,
         created_at: now,
         updated_at: now,
       };
@@ -59,21 +60,23 @@ function createInMemoryOrderRepository() {
     async updateStatus(id, status) {
       const order = orders.find((o) => o.id === id && o.status === 'Mới');
       if (!order) return null;
+      const now = new Date().toISOString();
       order.status = status;
-      order.updated_at = new Date().toISOString();
+      order.delivered_at = status === 'Đã giao' ? now : null;
+      order.updated_at = now;
       return { ...order };
     },
     async getDailyRevenue() {
       const grouped = new Map();
       for (const order of orders) {
         if (order.status !== 'Đã giao') continue;
-        const day = formatDateVn(order.created_at);
-        const current = grouped.get(day) || { order_date: day, order_count: 0, total_revenue: 0 };
+        const day = formatDateVn(order.delivered_at || order.updated_at);
+        const current = grouped.get(day) || { delivered_date: day, order_count: 0, total_revenue: 0 };
         current.order_count += 1;
         current.total_revenue = Math.round((current.total_revenue + order.total_amount) * 100) / 100;
         grouped.set(day, current);
       }
-      return Array.from(grouped.values()).sort((a, b) => b.order_date.localeCompare(a.order_date));
+      return Array.from(grouped.values()).sort((a, b) => b.delivered_date.localeCompare(a.delivered_date));
     },
   };
 }
@@ -196,7 +199,9 @@ describe('Order Management API', () => {
       body: JSON.stringify({ status: 'Đã giao' }),
     });
     assert.equal(deliverRes.status, 200);
-    assert.equal((await deliverRes.json()).data.status, 'Đã giao');
+    const delivered = (await deliverRes.json()).data;
+    assert.equal(delivered.status, 'Đã giao');
+    assert.ok(delivered.delivered_at);
 
     const editAfterDeliver = await fetch(`${baseUrl}/api/orders/${order1.id}`, {
       method: 'PUT',
@@ -243,6 +248,9 @@ describe('Order Management API', () => {
       body: JSON.stringify({ status: 'Hủy' }),
     });
     assert.equal(cancelRes.status, 200);
+    const cancelled = (await cancelRes.json()).data;
+    assert.equal(cancelled.status, 'Hủy');
+    assert.equal(cancelled.delivered_at, null);
 
     const deliverAfterCancel = await fetch(`${baseUrl}/api/orders/${order2.id}/status`, {
       method: 'PATCH',
@@ -252,7 +260,7 @@ describe('Order Management API', () => {
     assert.equal(deliverAfterCancel.status, 409);
   });
 
-  it('báo cáo doanh thu theo ngày chỉ tính đơn Đã giao và nhóm theo ngày tạo đơn', async () => {
+  it('báo cáo doanh thu theo ngày chỉ tính đơn Đã giao và nhóm theo ngày giao hàng', async () => {
     repo.seedOrder({
       id: 1,
       customer_name: 'A',
@@ -261,8 +269,9 @@ describe('Order Management API', () => {
       unit_price: 100000,
       total_amount: 200000,
       status: 'Đã giao',
-      created_at: '2026-11-30T03:00:00.000Z', // 10:00 sáng 30/11 giờ VN
-      updated_at: '2026-12-01T05:00:00.000Z', // Giao sang ngày 01/12 nhưng phải tính vào 30/11
+      created_at: '2026-11-30T03:00:00.000Z', // Tạo 10:00 sáng 30/11 giờ VN
+      delivered_at: '2026-12-01T05:00:00.000Z', // Giao 12:00 trưa 01/12 giờ VN -> phải tính vào 01/12
+      updated_at: '2026-12-01T05:00:00.000Z',
     });
     repo.seedOrder({
       id: 2,
@@ -272,7 +281,8 @@ describe('Order Management API', () => {
       unit_price: 300000,
       total_amount: 300000,
       status: 'Đã giao',
-      created_at: '2026-11-30T10:00:00.000Z', // 17:00 chiều 30/11 giờ VN
+      created_at: '2026-11-30T10:00:00.000Z', // Tạo 17:00 chiều 30/11 giờ VN
+      delivered_at: '2026-11-30T11:00:00.000Z', // Giao 18:00 chiều 30/11 giờ VN -> tính vào 30/11
       updated_at: '2026-11-30T11:00:00.000Z',
     });
     repo.seedOrder({
@@ -283,6 +293,7 @@ describe('Order Management API', () => {
       unit_price: 500000,
       total_amount: 500000,
       status: 'Mới',
+      delivered_at: null,
       created_at: '2026-11-30T12:00:00.000Z',
       updated_at: '2026-11-30T12:00:00.000Z',
     });
@@ -294,6 +305,7 @@ describe('Order Management API', () => {
       unit_price: 700000,
       total_amount: 700000,
       status: 'Hủy',
+      delivered_at: null,
       created_at: '2026-12-01T02:00:00.000Z',
       updated_at: '2026-12-01T02:30:00.000Z',
     });
@@ -305,7 +317,8 @@ describe('Order Management API', () => {
       unit_price: 150000,
       total_amount: 450000,
       status: 'Đã giao',
-      created_at: '2026-12-01T01:00:00.000Z', // 08:00 sáng 01/12 giờ VN
+      created_at: '2026-12-01T01:00:00.000Z', // Tạo 08:00 sáng 01/12 giờ VN
+      delivered_at: '2026-12-01T03:00:00.000Z', // Giao 10:00 sáng 01/12 giờ VN -> tính vào 01/12
       updated_at: '2026-12-01T03:00:00.000Z',
     });
 
@@ -314,8 +327,8 @@ describe('Order Management API', () => {
     const { data } = await res.json();
 
     assert.deepEqual(data, [
-      { order_date: '2026-12-01', order_count: 1, total_revenue: 450000 },
-      { order_date: '2026-11-30', order_count: 2, total_revenue: 500000 },
+      { delivered_date: '2026-12-01', order_count: 2, total_revenue: 650000 },
+      { delivered_date: '2026-11-30', order_count: 1, total_revenue: 300000 },
     ]);
   });
 });

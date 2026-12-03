@@ -2,7 +2,7 @@ export function createMysqlOrderRepository(pool) {
   return {
     async findAll() {
       const [rows] = await pool.query(
-        `SELECT id, customer_name, item_name, quantity, unit_price, total_amount, status, created_at, updated_at
+        `SELECT id, customer_name, item_name, quantity, unit_price, total_amount, status, delivered_at, created_at, updated_at
          FROM orders
          ORDER BY id DESC`
       );
@@ -11,7 +11,7 @@ export function createMysqlOrderRepository(pool) {
 
     async findById(id) {
       const [rows] = await pool.query(
-        `SELECT id, customer_name, item_name, quantity, unit_price, total_amount, status, created_at, updated_at
+        `SELECT id, customer_name, item_name, quantity, unit_price, total_amount, status, delivered_at, created_at, updated_at
          FROM orders
          WHERE id = ?`,
         [id]
@@ -44,9 +44,10 @@ export function createMysqlOrderRepository(pool) {
     async updateStatus(id, status) {
       const [result] = await pool.query(
         `UPDATE orders
-         SET status = ?
+         SET status = ?,
+             delivered_at = CASE WHEN ? = 'Đã giao' THEN CURRENT_TIMESTAMP ELSE NULL END
          WHERE id = ? AND status = 'Mới'`,
-        [status, id]
+        [status, status, id]
       );
       if (result.affectedRows === 0) {
         return null;
@@ -57,13 +58,13 @@ export function createMysqlOrderRepository(pool) {
     async getDailyRevenue() {
       const [rows] = await pool.query(
         `SELECT
-           DATE_FORMAT(CONVERT_TZ(created_at, @@session.time_zone, '+07:00'), '%Y-%m-%d') AS order_date,
+           DATE_FORMAT(CONVERT_TZ(COALESCE(delivered_at, updated_at), @@session.time_zone, '+07:00'), '%Y-%m-%d') AS delivered_date,
            COUNT(*) AS order_count,
            SUM(total_amount) AS total_revenue
          FROM orders
          WHERE status = 'Đã giao'
-         GROUP BY DATE_FORMAT(CONVERT_TZ(created_at, @@session.time_zone, '+07:00'), '%Y-%m-%d')
-         ORDER BY order_date DESC`
+         GROUP BY DATE_FORMAT(CONVERT_TZ(COALESCE(delivered_at, updated_at), @@session.time_zone, '+07:00'), '%Y-%m-%d')
+         ORDER BY delivered_date DESC`
       );
       return rows;
     },
